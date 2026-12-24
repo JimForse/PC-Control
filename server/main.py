@@ -11,7 +11,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import session_env
 
-VERSION = "0.2.1"
+VERSION = "0.2.2"
 APT = ("sudo apt install python3-gi gir1.2-gtk-3.0 gir1.2-gstreamer-1.0 "
        "gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-pipewire "
        "libxkbcommon0 xdotool zenity")

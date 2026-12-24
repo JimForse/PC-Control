@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "pc-control-linux",
   "display_name": "PC Control (Linux)",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Lets Claude see the screen and use the mouse and keyboard on Debian-based Linux.",
   "author": { "name": "JimForse" },
   "license": "GPL-3.0-only",

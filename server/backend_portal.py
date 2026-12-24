@@ -23,6 +23,9 @@ MIMES = ["text/plain;charset=utf-8", "text/plain", "UTF8_STRING"]
 BUTTONS = {"left": 0x110, "right": 0x111, "middle": 0x112}
 
 SELECT_ALL = [keymap.keysym("ctrl"), keymap.keysym("a")]
+STUCK = ("The desktop's permission service (xdg-desktop-portal) does not answer right now. This can pass "
+         "by itself: try again once in a minute. If it does not, the user can restart it: "
+         "systemctl --user restart xdg-desktop-portal")
 counter = itertools.count(1)
 loop_started = False
 
@@ -32,6 +35,11 @@ def start_loop():
     if not loop_started:
         threading.Thread(target=GLib.MainLoop().run, daemon=True).start()
         loop_started = True
+
+
+def check_stuck(error):
+    if error.matches(Gio.io_error_quark(), Gio.IOErrorEnum.TIMED_OUT):
+        raise RuntimeError(STUCK)
 
 
 class PortalBackend:
@@ -52,15 +60,21 @@ class PortalBackend:
             raise
 
     def _call(self, iface, method, args, reply=None):
-        return self.bus.call_sync(BUS, PATH, iface, method, args,
-                                  GLib.VariantType(reply) if reply else None, 0, 15000, None)
+        try:
+            return self.bus.call_sync(BUS, PATH, iface, method, args,
+                                      GLib.VariantType(reply) if reply else None, 0, 15000, None)
+        except GLib.Error as e:
+            check_stuck(e)
+            raise
 
     def _property(self, iface, name, default, dest=BUS, path=PATH):
         try:
             return self.bus.call_sync(dest, path, "org.freedesktop.DBus.Properties", "Get",
                                       GLib.Variant("(ss)", (iface, name)), None, 0, 5000,
                                       None).unpack()[0]
-        except GLib.Error:
+        except GLib.Error as e:
+            if dest == BUS:
+                check_stuck(e)
             return default
 
     def _request(self, iface, method, sig, args, options, timeout=15):
@@ -118,9 +132,13 @@ class PortalBackend:
         self.node, props = r["streams"][0]
         self.logical, self.position = props.get("size"), props.get("position", (0, 0))
         self.monitor = self._monitor()
-        reply, fds = self.bus.call_with_unix_fd_list_sync(
-            BUS, PATH, SC, "OpenPipeWireRemote", GLib.Variant("(oa{sv})", (self.session, {})),
-            GLib.VariantType("(h)"), 0, 15000, None, None)
+        try:
+            reply, fds = self.bus.call_with_unix_fd_list_sync(
+                BUS, PATH, SC, "OpenPipeWireRemote", GLib.Variant("(oa{sv})", (self.session, {})),
+                GLib.VariantType("(h)"), 0, 15000, None, None)
+        except GLib.Error as e:
+            check_stuck(e)
+            raise
         fd = fds.get(reply.unpack()[0])
         self.pipe = Gst.parse_launch(
             f"pipewiresrc fd={fd} path={self.node} always-copy=true ! video/x-raw ! "
@@ -237,7 +255,7 @@ class PortalBackend:
             pass
         try:
             self._call(CB, "SelectionWriteDone", GLib.Variant("(oub)", (session, serial, ok)))
-        except GLib.Error:
+        except (GLib.Error, RuntimeError):
             pass
         self.sent.set()
 
