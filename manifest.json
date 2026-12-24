@@ -1,0 +1,22 @@
+{
+  "manifest_version": "0.3",
+  "name": "pc-control-windows",
+  "display_name": "PC Control (Windows)",
+  "version": "0.1.2",
+  "description": "Lets Claude see the screen and use the mouse and keyboard on Windows 10 and 11.",
+  "author": { "name": "JimForse" },
+  "license": "GPL-3.0-only",
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/server/index.js"]
+    }
+  },
+  "tools": [
+    { "name": "screenshot", "description": "Take a screenshot" },
+    { "name": "control", "description": "Use the mouse and keyboard" }
+  ],
+  "compatibility": { "platforms": ["win32"] }
+}
