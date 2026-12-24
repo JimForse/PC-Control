@@ -1,0 +1,22 @@
+{
+  "manifest_version": "0.3",
+  "name": "pc-control-linux",
+  "display_name": "PC Control (Linux)",
+  "version": "0.2.1",
+  "description": "Lets Claude see the screen and use the mouse and keyboard on Debian-based Linux.",
+  "author": { "name": "JimForse" },
+  "license": "GPL-3.0-only",
+  "server": {
+    "type": "python",
+    "entry_point": "server/main.py",
+    "mcp_config": {
+      "command": "/usr/bin/python3",
+      "args": ["${__dirname}/server/main.py"]
+    }
+  },
+  "tools": [
+    { "name": "screenshot", "description": "Take a screenshot" },
+    { "name": "control", "description": "Use the mouse and keyboard" }
+  ],
+  "compatibility": { "platforms": ["linux"] }
+}
